@@ -43,7 +43,7 @@ class TimerService : Service() {
             detail = "Авторазблокировка в $unlockTime"
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "mindlock_timer") else Notification.Builder(this)
-        return builder.setSmallIcon(R.drawable.ic_mindlock).setContentTitle(title).setContentText(detail)
+        return builder.setSmallIcon(R.drawable.ic_mindlock_notification).setContentTitle(title).setContentText(detail)
             .setStyle(Notification.BigTextStyle().bigText(detail)).setOngoing(true).setOnlyAlertOnce(true).build()
     }
     private fun formatRemaining(ms: Long): String {
