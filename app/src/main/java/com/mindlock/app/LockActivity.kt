@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 
 class LockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,7 +38,15 @@ fun PuzzleScreen(onSolved: () -> Unit) {
     var index by remember { mutableIntStateOf(0) }
     var answer by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
-    val remaining = ((SessionStore.endAt(context) - System.currentTimeMillis()).coerceAtLeast(0) / 1000)
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(250)
+        }
+    }
+    val remaining = ((SessionStore.endAt(context) - now).coerceAtLeast(0) / 1000)
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
