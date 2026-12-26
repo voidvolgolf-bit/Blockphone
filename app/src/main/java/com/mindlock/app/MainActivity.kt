@@ -44,10 +44,16 @@ fun MindLockHome() {
     var hours by remember { mutableStateOf("0") }
     var minutes by remember { mutableStateOf("30") }
     var seconds by remember { mutableStateOf("0") }
+    var delayHours by remember { mutableStateOf("0") }
+    var delayMinutes by remember { mutableStateOf("0") }
+    var delaySeconds by remember { mutableStateOf("0") }
     var showStarted by remember { mutableStateOf(false) }
     val totalSeconds = (hours.toLongOrNull() ?: 0L) * 3600L +
         (minutes.toLongOrNull() ?: 0L) * 60L + (seconds.toLongOrNull() ?: 0L)
-    val validDuration = totalSeconds in 1L..604800L
+    val delayTotal = (delayHours.toLongOrNull() ?: 0L) * 3600L +
+        (delayMinutes.toLongOrNull() ?: 0L) * 60L + (delaySeconds.toLongOrNull() ?: 0L)
+    val validDuration = totalSeconds in 1L..604800L && delayTotal in 0L..604800L
+    val scheduled = delayTotal > 0L
 
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
@@ -55,7 +61,7 @@ fun MindLockHome() {
                 Text("MINDLOCK", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("Время для концентрации", color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(18.dp))
-                Text("Продолжительность", style = MaterialTheme.typography.titleMedium)
+                Text("Продолжительность блокировки", style = MaterialTheme.typography.titleMedium)
                 Text("Укажи часы, минуты и секунды (максимум 7 дней).", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(8.dp))
@@ -63,6 +69,16 @@ fun MindLockHome() {
                     DurationField("Часы", hours, { hours = it }, Modifier.weight(1f))
                     DurationField("Минуты", minutes, { minutes = it }, Modifier.weight(1f))
                     DurationField("Секунды", seconds, { seconds = it }, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Отсрочка перед началом", style = MaterialTheme.typography.titleMedium)
+                Text("Ноль — начать сразу. Иначе блокировка включится по истечении отсрочки.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    DurationField("Часы", delayHours, { delayHours = it }, Modifier.weight(1f))
+                    DurationField("Минуты", delayMinutes, { delayMinutes = it }, Modifier.weight(1f))
+                    DurationField("Секунды", delaySeconds, { delaySeconds = it }, Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
@@ -80,11 +96,11 @@ fun MindLockHome() {
                     }
                 }
                 Button(onClick = {
-                    SessionStore.start(context, totalSeconds, selected)
+                    SessionStore.start(context, totalSeconds, delayTotal, selected)
                     TimerService.start(context)
                     showStarted = true
                 }, enabled = selected.isNotEmpty() && validDuration, modifier = Modifier.fillMaxWidth()) {
-                    Text("НАЧАТЬ ФОКУС-СЕССИЮ")
+                    Text(if (scheduled) "ЗАПЛАНИРОВАТЬ БЛОКИРОВКУ" else "НАЧАТЬ ФОКУС-СЕССИЮ")
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("Для блокировки включи службу MindLock в настройках специальных возможностей Android.",
@@ -94,10 +110,12 @@ fun MindLockHome() {
         if (showStarted) {
             AlertDialog(
                 onDismissRequest = { showStarted = false },
-                title = { Text("Блокировка включена") },
-                text = { Text("Выбранные приложения заблокированы. Время фокус-сессии: ${formatDuration(totalSeconds)}. MindLock продолжит отсчёт в фоне.") },
+                title = { Text(if (scheduled) "Блокировка запланирована" else "Блокировка включена") },
+                text = { Text(if (scheduled)
+                    "Выбранные приложения начнут блокироваться через ${formatDuration(delayTotal)}. После этого блокировка продлится ${formatDuration(totalSeconds)}."
+                    else "Выбранные приложения заблокированы на ${formatDuration(totalSeconds)}. MindLock продолжит отсчёт в фоне.") },
                 confirmButton = { TextButton(onClick = { showStarted = false }) { Text("Понятно") } },
-                icon = { Text("🔒") }
+                icon = { Text(if (scheduled) "⏳" else "🔒") }
             )
         }
     }
