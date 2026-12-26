@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 
 data class LaunchApp(val label: String, val packageName: String)
 
@@ -39,7 +41,14 @@ fun MindLockHome() {
             .distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
     }
     var selected by remember { mutableStateOf(setOf<String>()) }
-    var minutes by remember { mutableIntStateOf(30) }
+    var hours by remember { mutableStateOf("0") }
+    var minutes by remember { mutableStateOf("30") }
+    var seconds by remember { mutableStateOf("0") }
+    var showStarted by remember { mutableStateOf(false) }
+    val totalSeconds = (hours.toLongOrNull() ?: 0L) * 3600L +
+        (minutes.toLongOrNull() ?: 0L) * 60L + (seconds.toLongOrNull() ?: 0L)
+    val validDuration = totalSeconds in 1L..604800L
+
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(20.dp)) {
@@ -47,13 +56,15 @@ fun MindLockHome() {
                 Text("Время для концентрации", color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(18.dp))
                 Text("Продолжительность", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(15, 30, 60, 120).forEach { m ->
-                        FilterChip(selected = minutes == m, onClick = { minutes = m },
-                            label = { Text(if (m < 60) "$m мин" else "${m/60} ч") })
-                    }
+                Text("Укажи часы, минуты и секунды (максимум 7 дней).", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    DurationField("Часы", hours, { hours = it }, Modifier.weight(1f))
+                    DurationField("Минуты", minutes, { minutes = it }, Modifier.weight(1f))
+                    DurationField("Секунды", seconds, { seconds = it }, Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                     modifier = Modifier.fillMaxWidth()) { Text("Включить службу доступности") }
                 Text("Приложения для блокировки", style = MaterialTheme.typography.titleMedium)
@@ -69,13 +80,48 @@ fun MindLockHome() {
                     }
                 }
                 Button(onClick = {
-                    SessionStore.start(context, minutes, selected)
+                    SessionStore.start(context, totalSeconds, selected)
                     TimerService.start(context)
-                }, enabled = selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("НАЧАТЬ ФОКУС-СЕССИЮ") }
+                    showStarted = true
+                }, enabled = selected.isNotEmpty() && validDuration, modifier = Modifier.fillMaxWidth()) {
+                    Text("НАЧАТЬ ФОКУС-СЕССИЮ")
+                }
                 Spacer(Modifier.height(8.dp))
                 Text("Для блокировки включи службу MindLock в настройках специальных возможностей Android.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
         }
+        if (showStarted) {
+            AlertDialog(
+                onDismissRequest = { showStarted = false },
+                title = { Text("Блокировка включена") },
+                text = { Text("Выбранные приложения заблокированы. Время фокус-сессии: ${formatDuration(totalSeconds)}. MindLock продолжит отсчёт в фоне.") },
+                confirmButton = { TextButton(onClick = { showStarted = false }) { Text("Понятно") } },
+                icon = { Text("🔒") }
+            )
+        }
     }
+}
+
+@Composable
+private fun DurationField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { input -> if (input.length <= 6 && input.all(Char::isDigit)) onValueChange(input) },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier
+    )
+}
+
+private fun formatDuration(total: Long): String {
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return buildString {
+        if (h > 0) append("${h} ч ")
+        if (m > 0 || h > 0) append("${m} мин ")
+        append("${s} сек")
+    }.trim()
 }
