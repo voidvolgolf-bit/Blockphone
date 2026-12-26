@@ -13,9 +13,10 @@ object SessionStore {
         !c.getSharedPreferences(PREF, 0).getBoolean(UNLOCKED, false)
     fun apps(c: Context) = c.getSharedPreferences(PREF, 0).getStringSet(APPS, emptySet()) ?: emptySet()
 
-    fun start(c: Context, minutes: Int, packages: Set<String>) {
+    fun start(c: Context, durationSeconds: Long, packages: Set<String>) {
+        require(durationSeconds > 0L)
         c.getSharedPreferences(PREF, 0).edit()
-            .putLong(END, System.currentTimeMillis() + minutes * 60_000L)
+            .putLong(END, System.currentTimeMillis() + durationSeconds * 1000L)
             .putStringSet(APPS, packages.toSet()).putBoolean(UNLOCKED, false).apply()
     }
     fun unlock(c: Context) { c.getSharedPreferences(PREF, 0).edit().putBoolean(UNLOCKED, true).apply() }
