@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">MindLock</string>
+    <string name="accessibility_description">Detects selected apps opened during an active focus session and displays the MindLock lock screen.</string>
+</resources>
