@@ -15,12 +15,12 @@ class TimerService : Service() {
         }
         val notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "mindlock_timer") else Notification.Builder(this)
         startForeground(41, notification.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("MindLock активен").setContentText("Сеанс концентрации продолжается")
+            .setContentTitle("MindLock активен").setContentText("Сеанс запланирован или продолжается")
             .setOngoing(true).build())
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Thread {
-            while (SessionStore.active(this)) {
+            while (SessionStore.sessionExists(this)) {
                 try { Thread.sleep(1000) } catch (_: InterruptedException) { }
             }
             SessionStore.clear(this)
